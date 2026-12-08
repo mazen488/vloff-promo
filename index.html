@@ -36,19 +36,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{padding:6px 14px;border:1px solid #bbb;border-radius:8px;cursor:pointer}
 .chips .on{background:var(--r);border-color:var(--r);color:#fff}
+.cl{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
+.dot{width:36px;height:36px;border-radius:50%;border:1px solid #bbb;cursor:pointer;display:inline-block}
+.dot.on{outline:3px solid var(--r);outline-offset:2px}
 .st{display:inline-block;padding:2px 12px;border-radius:12px;color:#000;font-size:13px;font-weight:700;margin:4px 0}
 .row{background:var(--c);border-radius:10px;padding:10px;margin:8px 0}
 .hint{color:var(--m);font-size:13px}
 .cv{width:100%;height:70vh;max-height:600px;object-fit:cover;display:block}
-.vd{position:relative;aspect-ratio:16/9;background:#000;max-width:720px;margin:auto}
-.vd.v{aspect-ratio:9/16;width:min(100%,calc(85vh*9/16))}
-.vd iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vd{position:relative;width:100%;height:min(177.78vw,85vh);overflow:hidden;background:#000;container-type:size}
+.vd.h{height:56.25vw}
+.vd iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;width:max(100cqw,56.25cqh);height:max(177.78cqw,100cqh)}
+.vd.h iframe{width:max(100cqw,177.78cqh);height:max(56.25cqw,100cqh)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;position:sticky;top:0;background:#fff;z-index:2}
 .tabs span{white-space:nowrap;padding:8px 16px;border-radius:20px;background:var(--c);color:#111;cursor:pointer}
 .tabs .on{background:#111;color:#fff;font-weight:700}
 .kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .kp div{background:#fff;border:1px solid #e5e7eb;padding:8px;border-radius:8px}
 .kp small{display:block;color:var(--m)}
+footer{margin-top:28px;padding:16px 0 28px;border-top:1px solid #e5e7eb;text-align:center}
+.lk{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:8px}
+.lk a,.box a{color:#111;font-size:13px}
 </style>
 </head>
 <body>
@@ -62,6 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <h2>تتبع طلبك</h2>
 <input id="tn" placeholder="رقم الطلب (VF-XXXXXX)"><input id="tp" placeholder="رقم الهاتف" type="tel">
 <button id="tb">تتبع</button><div id="tr"></div>
+<footer id="ft"></footer>
 </main>
 <main id="admin" hidden></main>
 
@@ -72,7 +80,7 @@ import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,o
 
 const app=initializeApp({apiKey:"AIzaSyD3H6EZP4N3OQ90hIsoeGq-jnArTfSTUW4",authDomain:"vloff-promo.firebaseapp.com",projectId:"vloff-promo",storageBucket:"vloff-promo.firebasestorage.app",messagingSenderId:"818662235999",appId:"1:818662235999:web:2488e50807ac98c2ee60ea"});
 const db=getFirestore(app),auth=getAuth(app);
-const VER='v6';
+const VER='v7';
 
 /* ضع رقم بكسل فيسبوك هنا لاحقاً */
 const PX='';
@@ -86,17 +94,18 @@ const money=n=>Number(n).toLocaleString('en')+' دج';
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const WIL='أدرار،الشلف،الأغواط،أم البواقي،باتنة،بجاية،بسكرة،بشار،البليدة،البويرة،تمنراست،تبسة،تلمسان،تيارت،تيزي وزو،الجزائر،الجلفة،جيجل،سطيف،سعيدة،سكيكدة،سيدي بلعباس،عنابة،قالمة،قسنطينة،المدية،مستغانم،المسيلة،معسكر،ورقلة،وهران،البيض،إليزي،برج بوعريريج،بومرداس،الطارف،تندوف،تيسمسيلت،الوادي،خنشلة،سوق أهراس،تيبازة،ميلة،عين الدفلى،النعامة،عين تموشنت،غرداية،غليزان،تيميمون،برج باجي مختار،أولاد جلال،بني عباس،عين صالح،عين قزام،تقرت،جانت،المغير،المنيعة،أفلو،بريكة،القنطرة،بئر العاتر،العريشة،قصر الشلالة،عين وسارة،مسعد،قصر البخاري،بوسعادة،الأبيض سيدي الشيخ'.split('،');
 const ST={processing:['قيد التغليف','#9ca3af'],shipped:['وصل لشركة الشحن','#facc15'],office:['وصل إلى المكتب في ولايتك','#fb923c'],out:['خرج للتسليم إلى منزلك','#fb923c'],delivered:['تم التوصيل','#22c55e'],returned:['تم الارجاع','#ef4444']};
-let CATS=['نساء','بنات','أطفال'];
+const COL={'أسود':'#111111','أبيض':'#ffffff','أزرق':'#1d4ed8','بنفسجي':'#7e22ce','أحمر':'#e50914','أخضر':'#16a34a','برتقالي':'#f97316','أصفر':'#facc15','رمادي':'#9ca3af','وردي':'#ec4899'};
+let CATS=['نساء','بنات','أطفال'],INFO={};
 const chip=k=>{const s=ST[k]||ST.processing;return h('span',{cls:'st',style:'background:'+s[1]},s[0])};
 
 /* ---------- الواجهة العامة ---------- */
 let P=[],C=null;
 async function load(){
-  try{const c=JSON.parse(localStorage.getItem('pc')||'null');if(c&&c.v===VER&&Date.now()-c.t<6e5){P=c.d;C=c.c||null;CATS=c.k||CATS;return}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('pc')||'null');if(c&&c.v===VER&&Date.now()-c.t<6e5){P=c.d;C=c.c||null;CATS=c.k||CATS;INFO=c.i||{};return}}catch(e){}
   const s=await getDocs(collection(db,'products'));
-  const all=s.docs.map(d=>({id:d.id,...d.data()}));C=all.find(p=>p.id==='_cover')||null;const cd=all.find(p=>p.id==='_cats');if(cd&&cd.list)CATS=cd.list;
+  const all=s.docs.map(d=>({id:d.id,...d.data()}));C=all.find(p=>p.id==='_cover')||null;const cd=all.find(p=>p.id==='_cats');if(cd&&cd.list)CATS=cd.list;INFO=all.find(p=>p.id==='_info')||{};
   P=all.filter(p=>!p.id.startsWith('_')).sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0));
-  try{localStorage.setItem('pc',JSON.stringify({v:VER,t:Date.now(),d:P,c:C,k:CATS}))}catch(e){}
+  try{localStorage.setItem('pc',JSON.stringify({v:VER,t:Date.now(),d:P,c:C,k:CATS,i:INFO}))}catch(e){}
 }
 let cur='الكل';
 function render(){
@@ -105,10 +114,11 @@ function render(){
   const pr=f.filter(p=>p.old>p.price),pb=$('#promo');pb.hidden=pb.previousElementSibling.hidden=!pr.length;
   grid(pr,pb);grid(f,$('#all'));
   $('#cnt').textContent='('+f.length+' منتج)';
+  foot();
 }
 function cover(){
   const b=$('#cv');b.replaceChildren();if(!C)return;
-  if(C.kind==='yt'&&/^[\w-]{11}$/.test(C.yt||''))b.append(h('div',{cls:'vd'+(C.v===false?'':' v')},h('iframe',{src:'https://www.youtube-nocookie.com/embed/'+C.yt+'?rel=0&playsinline=1',allow:'accelerometer;encrypted-media;picture-in-picture',allowFullscreen:true,title:'VLOFF'})));
+  if(C.kind==='yt'&&/^[\w-]{11}$/.test(C.yt||''))b.append(h('div',{cls:'vd'+(C.v===false?' h':'')},h('iframe',{src:'https://www.youtube-nocookie.com/embed/'+C.yt+'?rel=0&playsinline=1',allow:'accelerometer;encrypted-media;picture-in-picture',allowFullscreen:true,title:'VLOFF'})));
   else if(C.img)b.append(h('img',{cls:'cv',src:C.img,alt:'vloff promo'}));
 }
 function grid(list,box){
@@ -127,17 +137,68 @@ function drop(o){const i=stack.indexOf(o);if(i>=0)stack.splice(i,1);o.remove();c
 addEventListener('popstate',()=>{if(skip){skip--;return}const o=stack.pop();if(o)o.remove()});
 function chips(arr,cb){const w=h('div',{cls:'chips'});arr.forEach(v=>{const s=h('span',{onclick:()=>{[...w.children].forEach(x=>x.classList.remove('on'));s.classList.add('on');cb(v)}},v);w.append(s)});return w}
 
-async function full(p){
-  let ex=[];try{const q=await getDoc(doc(db,'pimgs',p.id));if(q.exists())ex=q.data().imgs||[]}catch(e){}
-  const o=ov(h('button',{cls:'s',onclick:()=>cl(o)},'إغلاق ✕'),[p.img,...ex].filter(Boolean).map(src=>h('img',{src})));
+/* ---------- الصفحات القانونية والتذييل ---------- */
+const lk=(k,t)=>h('a',{href:'#',onclick:e=>{e.preventDefault();legal(k)}},t);
+const LK=[['privacy','سياسة الخصوصية'],['terms','الشروط والأحكام'],['returns','سياسة الإرجاع والاسترجاع'],['ship','الشحن والتوصيل']];
+const gi=()=>({biz:INFO.biz||'vloff promo',addr:INFO.addr||'',tel:INFO.tel||'',mail:INFO.mail||'',days:INFO.days||'3',rf:INFO.rf||'المشتري',dt:INFO.dt||''});
+function foot(){
+  const g=gi();
+  $('#ft').replaceChildren(h('b',{},g.biz),[g.addr,g.tel,g.mail].filter(Boolean).map(t=>h('div',{cls:'hint'},t)),h('div',{cls:'lk'},LK.map(([k,t])=>lk(k,t))),h('div',{cls:'hint'},'© '+g.biz));
+}
+function legal(k){
+  const g=gi(),B=g.biz;
+  const T={
+  privacy:['سياسة الخصوصية',[
+   'نحترم خصوصيتك. توضح هذه السياسة المعلومات التي يجمعها متجر '+B+' وكيف نستعملها.',
+   'المعلومات التي نجمعها: الاسم واللقب ورقم الهاتف والولاية والبلدية والعنوان (للتوصيل إلى المنزل) والملاحظات، وتفاصيل المنتج المطلوب. لا نطلب أي معلومات بنكية ولا بطاقات دفع، لأن الدفع عند الاستلام.',
+   'كيف نستعملها: لمعالجة طلبك والاتصال بك لتأكيده وتسليمه عبر شركة الشحن وتتبعه.',
+   'المشاركة: نشارك بيانات التوصيل اللازمة فقط مع شركة الشحن لتوصيل طلبك. لا نبيع بياناتك لأي جهة.',
+   'أدوات الإعلان والتحليل: قد يستعمل الموقع أدوات مثل بكسل فيسبوك أو تيك توك أو قوقل لقياس الزيارات والإعلانات، وقد تستعمل ملفات تعريف الارتباط وأدوات مشابهة. نرسل لها أحداثاً عامة مثل مشاهدة منتج أو إتمام طلب، دون اسمك أو هاتفك أو عنوانك.',
+   'مدة الاحتفاظ: نحتفظ بالبيانات للمدة اللازمة لإتمام الطلب والإرجاع والالتزامات القانونية والمحاسبية، ثم نحذفها.',
+   'حقوقك: يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل معنا. ونلتزم بما يقتضيه القانون الجزائري في حماية المعطيات ذات الطابع الشخصي.',
+   'قد نعدّل هذه السياسة عند الحاجة. آخر تحديث: ديسمبر 2026.']],
+  terms:['الشروط والأحكام',[
+   'باستعمالك الموقع وتقديم طلب فإنك توافق على هذه الشروط. المتجر: '+B+'.',
+   'الأسعار: الأسعار بالدينار الجزائري، والدفع عند الاستلام نقداً.',
+   'الطلب: يُعدّ طلبك مقدّماً بعد إرساله، ونتصل بك هاتفياً لتأكيده. نحتفظ بحق إلغاء الطلب عند عدم توفر المنتج، أو وجود خطأ ظاهر في السعر، أو معلومات غير صحيحة، أو عدم الرد على اتصالنا.',
+   'المنتجات: نحرص على دقة الصور والمواصفات، وقد يختلف اللون قليلاً حسب شاشة جهازك.',
+   'المعلومات: أنت مسؤول عن صحة الاسم والهاتف والعنوان التي تدخلها، لأن التوصيل يعتمد عليها.',
+   'الإرجاع والشحن: مفصلان في صفحتيهما وهما جزء من هذه الشروط.',
+   'القانون المطبق: القانون الجزائري.']],
+  returns:['سياسة الإرجاع والاسترجاع',[
+   'يمكنك طلب إرجاع المنتج أو استبداله خلال '+g.days+' أيام من تاريخ الاستلام.',
+   'الشروط: أن يكون المنتج غير مستعمل وبحالته الأصلية وبعلبته أو غلافه، أو أن يكون به عيب أو يختلف عما طلبته.',
+   'كيف تطلب: تواصل معنا بالهاتف أو البريد المذكور أدناه مع رقم الطلب.',
+   'رسوم الإرجاع يتحملها: '+g.rf+'.',
+   'عند قبول الإرجاع نرد لك المبلغ المدفوع أو نستبدل المنتج حسب ما نتفق عليه معك.']],
+  ship:['الشحن والتوصيل',[
+   'نوصل إلى كل ولايات الجزائر (69 ولاية) عبر شركة شحن، إلى منزلك أو إلى مكتب الشركة في ولايتك، والدفع عند الاستلام.',
+   'تكلفة التوصيل: نعلمك بها عند الاتصال بك لتأكيد الطلب، قبل الشحن.',
+   'مدة التوصيل: '+(g.dt||'يخبرك فريقنا بالمدة المتوقعة عند تأكيد الطلب')+'.',
+   'التتبع: تابع طلبك من قسم «تتبع طلبك» في الموقع برقم الطلب ورقم هاتفك، وتظهر الحالات: قيد التغليف، وصل لشركة الشحن، وصل إلى المكتب في ولايتك أو خرج للتسليم إلى منزلك، ثم تم التوصيل.',
+   'يرجى إبقاء هاتفك متاحاً ليتصل بك المندوب عند وصول الطرد.']]
+  };
+  const[t,s]=T[k],o=ov(h('button',{cls:'s',onclick:()=>cl(o)},'إغلاق ✕'),h('h3',{},t),s.map(x=>h('p',{},x)),h('p',{cls:'hint'},'للتواصل: '+([g.tel,g.mail,g.addr].filter(Boolean).join(' | ')||B)));
+}
+
+async function full(p,c){
+  let L=[];
+  try{
+    if(c&&p.cim&&p.cim[c]){L=[p.cim[c]];if((p.cx||[]).includes(c)){const q=await getDoc(doc(db,'pimgs',p.id+'_c'+p.colors.indexOf(c)));if(q.exists())L.push(...(q.data().imgs||[]))}}
+    else{const q=await getDoc(doc(db,'pimgs',p.id));L=[p.img,...(q.exists()?q.data().imgs||[]:[])]}
+  }catch(e){}
+  if(!L.length)L=[p.img];
+  const o=ov(h('button',{cls:'s',onclick:()=>cl(o)},'إغلاق ✕'),L.filter(Boolean).map(src=>h('img',{src})));
 }
 function show(p){
   trk('ViewContent');
   const st={qty:1},q=h('input',{type:'number',min:1,value:1,oninput:()=>st.qty=Math.max(1,parseInt(q.value)||1)});
-  const o=ov(h('img',{src:p.img||'',onclick:()=>full(p)}),h('p',{cls:'hint'},'اضغط على صورة المنتج لرؤية كل صوره'),h('h3',{},p.name),
+  const im=h('img',{src:p.img||'',onclick:()=>full(p,st.color)}),cn=h('span',{cls:'hint'},'');
+  const cw=(p.colors||[]).length?h('div',{cls:'cl'},p.colors.map(n=>{const d=h('span',{cls:'dot',title:n,style:'background:'+(COL[n]||'#ccc'),onclick:()=>{[...cw.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');st.color=n;im.src=(p.cim&&p.cim[n])||p.img||'';cn.textContent=n}});return d})):null;
+  const o=ov(im,h('p',{cls:'hint'},'اضغط على صورة المنتج لرؤية كل صوره'),h('h3',{},p.name),
     h('div',{},h('span',{cls:'new'},money(p.price)),p.old>p.price?h('span',{cls:'old'},money(p.old)):null),
     h('p',{},'المقاس'),chips(p.sizes||[],v=>st.size=v),
-    h('p',{},'اللون'),chips(p.colors||[],v=>st.color=v),
+    cw?h('p',{},'اللون: ',cn):null,cw,
     h('p',{},'الكمية'),q,
     h('button',{onclick:()=>{if((!st.size&&(p.sizes||[]).length)||(!st.color&&(p.colors||[]).length))return alert('اختر المقاس واللون');drop(o);form(p,st)}},'اطلب الآن'));
 }
@@ -165,7 +226,8 @@ function form(p,st){
     }catch(e){alert('تعذر إرسال الطلب، حاول مرة أخرى');b.disabled=false}
   }},'تأكيد الطلب');
   const o=ov(h('h3',{},'معلومات الطلب'),h('p',{cls:'hint'},p.name+' | '+(st.size||'-')+' | '+(st.color||'-')+' × '+st.qty),
-    f.name,f.last,f.phone,f.wilaya,f.commune,f.delivery,f.addr,f.note,h('b',{},'المجموع: '+money(p.price*st.qty)),h('p',{cls:'hint'},'الدفع عند الاستلام. تكلفة التوصيل تُحدد عند التأكيد.'),b);
+    f.name,f.last,f.phone,f.wilaya,f.commune,f.delivery,f.addr,f.note,h('b',{},'المجموع: '+money(p.price*st.qty)),h('p',{cls:'hint'},'الدفع عند الاستلام. تكلفة التوصيل تُحدد عند التأكيد.'),
+    h('p',{cls:'hint'},'بتأكيد الطلب فإنك توافق على ',lk('terms','الشروط والأحكام'),' و',lk('privacy','سياسة الخصوصية'),'.'),b);
 }
 $('#tb').onclick=async()=>{
   const r=$('#tr');r.replaceChildren();
@@ -231,22 +293,43 @@ async function panel(a,role,email){
     h('button',{onclick:()=>{const m=yt.value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);m?setC({kind:'yt',yt:m[1],v:/shorts\//.test(yt.value)}):alert('رابط يوتيوب غير صالح')}},'حفظ الفيديو'),
     cf,h('button',{onclick:async()=>cf.files[0]?setC({kind:'img',img:await rs(cf.files[0],1200)}):alert('اختر صورة')},'حفظ الصورة'),
     h('button',{cls:'s',onclick:()=>confirm('إزالة الغلاف؟')&&setC(null)},'إزالة الغلاف'));
-  const N={};[['name','اسم المنتج'],['sku','SKU مثال: VF 1G'],['price','سعر البيع'],['old','السعر القديم (اختياري)'],['buy','سعر الشراء (لا يراه الزبون)'],['sizes','المقاسات مفصولة بفاصلة: 40,41,42'],['colors','الألوان مفصولة بفاصلة: أسود,أبيض'],['pack','عدد الحبات في الكرتون'],['stock','المخزون بالحبات']].forEach(([k,ph])=>N[k]=h('input',{placeholder:ph}));
+
+  /* معلومات المتجر (تظهر في الصفحات القانونية وأسفل الموقع) */
+  const IF={};[['biz','اسم النشاط'],['addr','العنوان'],['tel','هاتف / واتساب'],['mail','بريد إلكتروني'],['days','مدة قبول الإرجاع بالأيام (مثال: 3)'],['rf','من يتحمل رسوم الإرجاع (مثال: المشتري)'],['dt','مدة التوصيل المتوقعة (اختياري، مثال: من 2 إلى 5 أيام)']].forEach(([k,ph])=>IF[k]=h('input',{placeholder:ph}));
+  const fillI=()=>Object.keys(IF).forEach(k=>IF[k].value=INFO[k]||'');
+  a.append(h('h2',{},'معلومات المتجر والصفحات القانونية'),h('p',{cls:'hint'},'تظهر هذه المعلومات في أسفل الموقع وفي صفحات الخصوصية والشروط والإرجاع والشحن.'),...Object.values(IF),
+    h('button',{onclick:async()=>{const d={};Object.keys(IF).forEach(k=>d[k]=IF[k].value.trim());try{await setDoc(doc(db,'products','_info'),{...d,ts:serverTimestamp()});INFO=d;localStorage.removeItem('pc');alert('تم الحفظ')}catch(e){alert('فشل الحفظ')}}},'حفظ المعلومات'));
+
+  const N={};[['name','اسم المنتج'],['sku','SKU مثال: VF 1G'],['price','سعر البيع'],['old','السعر القديم (اختياري)'],['buy','سعر الشراء (لا يراه الزبون)'],['sizes','المقاسات مفصولة بفاصلة: 40,41,42'],['pack','عدد الحبات في الكرتون'],['stock','المخزون بالحبات']].forEach(([k,ph])=>N[k]=h('input',{placeholder:ph}));
   const img=h('input',{type:'file',accept:'image/*'}),PL=h('div'),cat=h('select',{},CATS.map(c=>h('option',{value:c},c))),ex=h('input',{type:'file',accept:'image/*',multiple:true});
+  /* اختيار الألوان: دائرة لكل لون، وعند اختيارها يظهر مكان صور ذلك اللون */
+  const SEL=[],CS={},CP=h('div');
+  const cc=h('div',{cls:'cl'},Object.entries(COL).map(([n,x])=>{const d=h('span',{cls:'dot',title:n,style:'background:'+x,onclick:()=>{
+    const i=SEL.indexOf(n);
+    if(i>=0){SEL.splice(i,1);d.classList.remove('on');CS[n].row.remove();delete CS[n]}
+    else{SEL.push(n);d.classList.add('on');const m=h('input',{type:'file',accept:'image/*'}),e=h('input',{type:'file',accept:'image/*',multiple:true});
+      const row=h('div',{cls:'row'},h('b',{},'اللون: '+n),h('p',{cls:'hint'},'صورة هذا اللون الرئيسية'),m,h('p',{cls:'hint'},'صور إضافية لهذا اللون (حتى 3)'),e);CS[n]={m,e,row};CP.append(row)}
+  }});return d}));
   const refreshCat=()=>cat.replaceChildren(...CATS.map(c=>h('option',{value:c},c)));
   const drawP=()=>PL.replaceChildren(...P.map(p=>h('div',{cls:'row'},p.name+' — '+money(p.price)+' — المتبقي: '+remain(p)+' ',h('button',{cls:'s',onclick:async()=>{
     if(!confirm('حذف '+p.name+'؟'))return;
-    try{const w=writeBatch(db);w.delete(doc(db,'products',p.id));w.delete(doc(db,'costs',p.id));w.delete(doc(db,'pimgs',p.id));await w.commit();localStorage.removeItem('pc');P=P.filter(x=>x.id!==p.id);drawP()}catch(e){alert('فشل الحذف')}
+    try{const w=writeBatch(db);w.delete(doc(db,'products',p.id));w.delete(doc(db,'costs',p.id));w.delete(doc(db,'pimgs',p.id));(p.cx||[]).forEach(n=>w.delete(doc(db,'pimgs',p.id+'_c'+(p.colors||[]).indexOf(n))));await w.commit();localStorage.removeItem('pc');P=P.filter(x=>x.id!==p.id);drawP()}catch(e){alert('فشل الحذف')}
   }},'حذف'))));
   const save=h('button',{onclick:async()=>{
     if(!N.name.value.trim()||!+N.price.value||!img.files[0])return alert('الاسم والسعر والصورة مطلوبة');
     save.disabled=true;
     try{
-      const id=doc(collection(db,'products')).id,w=writeBatch(db);
-      w.set(doc(db,'products',id),{name:N.name.value.trim(),sku:N.sku.value.trim(),price:+N.price.value,old:+N.old.value||0,sizes:list(N.sizes.value),colors:list(N.colors.value),cat:cat.value,pack:+N.pack.value||0,stock:+N.stock.value||0,img:await rs(img.files[0]),ts:serverTimestamp()});
+      const id=doc(collection(db,'products')).id,w=writeBatch(db),cim={},cx=[],exc={};
+      for(const n of SEL){const c=CS[n];if(c.m.files[0])cim[n]=await rs(c.m.files[0],600);if(c.e.files.length){cx.push(n);exc[n]=await Promise.all([...c.e.files].slice(0,3).map(f=>rs(f,800)))}}
+      const prod={name:N.name.value.trim(),sku:N.sku.value.trim(),price:+N.price.value,old:+N.old.value||0,sizes:list(N.sizes.value),colors:[...SEL],cim,cx,cat:cat.value,pack:+N.pack.value||0,stock:+N.stock.value||0,img:await rs(img.files[0])};
+      if(JSON.stringify(prod).length>900000){alert('صور الألوان كبيرة جداً. قلّل عدد الألوان التي لها صورة رئيسية أو اختر صوراً أصغر.');save.disabled=false;return}
+      w.set(doc(db,'products',id),{...prod,ts:serverTimestamp()});
       w.set(doc(db,'costs',id),{buy:+N.buy.value||0});
       if(ex.files.length)w.set(doc(db,'pimgs',id),{imgs:await Promise.all([...ex.files].slice(0,4).map(f=>rs(f,1000)))});
-      await w.commit();localStorage.removeItem('pc');alert('تمت إضافة المنتج');Object.values(N).forEach(i=>i.value='');img.value='';ex.value='';await load();drawP();
+      cx.forEach(n=>w.set(doc(db,'pimgs',id+'_c'+SEL.indexOf(n)),{imgs:exc[n]}));
+      await w.commit();localStorage.removeItem('pc');alert('تمت إضافة المنتج');
+      Object.values(N).forEach(i=>i.value='');img.value='';ex.value='';SEL.length=0;CP.replaceChildren();[...cc.children].forEach(d=>d.classList.remove('on'));for(const k in CS)delete CS[k];
+      await load();drawP();
     }catch(e){alert('فشل الحفظ')}
     save.disabled=false;
   }},'حفظ المنتج');
@@ -254,14 +337,15 @@ async function panel(a,role,email){
   const saveC=async()=>{await setDoc(doc(db,'products','_cats'),{list:CATS,ts:serverTimestamp()});localStorage.removeItem('pc')};
   const drawC=()=>CL.replaceChildren(...CATS.map(c=>h('div',{cls:'row'},c,h('button',{cls:'s',onclick:async()=>{if(!confirm('حذف التصنيف '+c+'؟ (منتجاته تبقى تحت الكل)'))return;const old=CATS;CATS=CATS.filter(x=>x!==c);try{await saveC();drawC();refreshCat()}catch(e){CATS=old;alert('فشل الحذف')}}},'حذف'))));
   a.append(h('h2',{},'التصنيفات'),ct,h('button',{onclick:async()=>{const v=ct.value.trim();if(!v||CATS.includes(v))return;const old=CATS;CATS=[...CATS,v];try{await saveC();ct.value='';drawC();refreshCat()}catch(e){CATS=old;alert('فشلت الإضافة')}}},'إضافة تصنيف'),CL);drawC();
-  a.append(h('h2',{},'إضافة منتج'),...Object.values(N),h('p',{cls:'hint'},'التصنيف'),cat,h('p',{cls:'hint'},'الصورة الرئيسية'),img,h('p',{cls:'hint'},'صور إضافية (حتى 4) تظهر عند الضغط على صورة المنتج'),ex,save,h('h2',{},'المنتجات'),PL);
+  a.append(h('h2',{},'إضافة منتج'),...Object.values(N),h('p',{cls:'hint'},'التصنيف'),cat,h('p',{cls:'hint'},'الصورة الرئيسية للمنتج'),img,h('p',{cls:'hint'},'صور إضافية عامة (حتى 4) تظهر إن لم يكن للون المختار صور'),ex,
+    h('p',{cls:'hint'},'الألوان: اضغط على دائرة اللون لإضافته، فيظهر مكان لرفع صور ذلك اللون. اضغط عليها مرة ثانية لإزالته.'),cc,CP,save,h('h2',{},'المنتجات'),PL);
   if(role==='owner'){
     const em=h('input',{type:'email',placeholder:'بريد العضو الجديد'}),rl=h('select',{},h('option',{value:'staff'},'موظف'),h('option',{value:'admin'},'مدير')),TL=h('div');
     const drawT=async()=>{try{const q=await getDocs(collection(db,'team'));TL.replaceChildren(...q.docs.map(d=>h('div',{cls:'row'},d.id+' — '+d.data().role,d.id===email?null:h('button',{cls:'s',onclick:async()=>{if(!confirm('إزالة '+d.id+'؟'))return;try{await deleteDoc(doc(db,'team',d.id));drawT()}catch(e){alert('فشلت الإزالة')}}},'إزالة'))))}catch(e){TL.textContent='تعذر تحميل الفريق'}};
     a.append(h('h2',{},'الفريق'),em,rl,h('button',{onclick:async()=>{const v=em.value.trim().toLowerCase();if(!v.includes('@'))return alert('اكتب بريداً صحيحاً');try{await setDoc(doc(db,'team',v),{role:rl.value,accepted:true});em.value='';drawT()}catch(e){alert('فشلت الإضافة')}}},'إضافة عضو'),TL);
     drawT();
   }
-  load().then(()=>{drawP();stats()});
+  load().then(()=>{drawP();stats();fillI()});
 }
 async function admin(){
   const a=$('#admin');a.hidden=false;$('#pub').hidden=true;
