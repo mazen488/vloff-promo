@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>vloff promo</title>
+<meta name="description" content="vloff promo - تسوق بسهولة والدفع عند الاستلام في كل ولايات الجزائر">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="vloff promo">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e50914'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'%3EV%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#fff;--c:#f4f4f5;--t:#111;--m:#6b7280;--r:#e50914}
 *{box-sizing:border-box}
@@ -26,7 +30,7 @@ button,input,select{font:inherit;border-radius:8px;border:1px solid #d4d4d8;back
 button{background:var(--r);color:#fff;border:0;font-weight:700;cursor:pointer}
 button.s{background:#e5e7eb;color:#111}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #111}
-.ov{position:fixed;inset:0;background:#000b;overflow:auto;padding:12px;z-index:9}
+.ov{position:fixed;inset:0;background:#000b;overflow:auto;overscroll-behavior:contain;padding:12px;z-index:9}
 .box{background:#fff;max-width:520px;margin:auto;border-radius:12px;padding:14px}
 .box img{width:100%;height:auto;border-radius:8px;display:block;margin:0 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -48,6 +52,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style>
 </head>
 <body>
+<noscript><p style="padding:16px;text-align:center">يلزم تفعيل جافاسكربت لتصفح المتجر</p></noscript>
 <div id="cv"></div>
 <header><h1>vloff promo</h1></header>
 <main id="pub">
@@ -67,7 +72,7 @@ import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,o
 
 const app=initializeApp({apiKey:"AIzaSyD3H6EZP4N3OQ90hIsoeGq-jnArTfSTUW4",authDomain:"vloff-promo.firebaseapp.com",projectId:"vloff-promo",storageBucket:"vloff-promo.firebasestorage.app",messagingSenderId:"818662235999",appId:"1:818662235999:web:2488e50807ac98c2ee60ea"});
 const db=getFirestore(app),auth=getAuth(app);
-const VER='v5';
+const VER='v6';
 
 /* ضع رقم بكسل فيسبوك هنا لاحقاً */
 const PX='';
@@ -75,7 +80,8 @@ if(PX){const n=window.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments
 const trk=e=>{try{PX&&fbq('track',e)}catch(x){}};
 
 const $=s=>document.querySelector(s);
-const h=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a.startsWith('on')?e.addEventListener(a.slice(2),v):a==='cls'?e.className=v:e[a]=v;k.flat().forEach(c=>c!=null&&e.append(c));return e};
+const h=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a.startsWith('on')?e.addEventListener(a.slice(2),v):a==='cls'?e.className=v:e[a]=v;k.flat(Infinity).forEach(c=>c!=null&&e.append(c));return e};
+const nph=s=>s.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632).replace(/[^\d]/g,'').replace(/^(00)?213/,'0');
 const money=n=>Number(n).toLocaleString('en')+' دج';
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const WIL='أدرار،الشلف،الأغواط،أم البواقي،باتنة،بجاية،بسكرة،بشار،البليدة،البويرة،تمنراست،تبسة،تلمسان،تيارت،تيزي وزو،الجزائر،الجلفة،جيجل،سطيف،سعيدة،سكيكدة،سيدي بلعباس،عنابة،قالمة،قسنطينة،المدية،مستغانم،المسيلة،معسكر،ورقلة،وهران،البيض،إليزي،برج بوعريريج،بومرداس،الطارف،تندوف،تيسمسيلت،الوادي،خنشلة،سوق أهراس،تيبازة،ميلة،عين الدفلى،النعامة،عين تموشنت،غرداية،غليزان،تيميمون،برج باجي مختار،أولاد جلال،بني عباس،عين صالح،عين قزام،تقرت،جانت،المغير،المنيعة،أفلو،بريكة،القنطرة،بئر العاتر،العريشة،قصر الشلالة،عين وسارة،مسعد،قصر البخاري،بوسعادة،الأبيض سيدي الشيخ'.split('،');
@@ -96,7 +102,8 @@ let cur='الكل';
 function render(){
   const f=P.filter(p=>cur==='الكل'||p.cat===cur);
   $('#tabs').replaceChildren(...['الكل',...CATS].map(c=>h('span',{cls:c===cur?'on':'',onclick:()=>{cur=c;render()}},c)));
-  grid(f.filter(p=>p.old>p.price),$('#promo'));grid(f,$('#all'));
+  const pr=f.filter(p=>p.old>p.price),pb=$('#promo');pb.hidden=pb.previousElementSibling.hidden=!pr.length;
+  grid(pr,pb);grid(f,$('#all'));
   $('#cnt').textContent='('+f.length+' منتج)';
 }
 function cover(){
@@ -107,7 +114,7 @@ function cover(){
 function grid(list,box){
   box.replaceChildren(...list.map(p=>h('div',{cls:'card',onclick:()=>show(p)},
     p.old>p.price?h('b',{cls:'tag'},'-'+Math.round(100-p.price/p.old*100)+'%'):null,
-    h('img',{src:p.img||'',alt:p.name}),
+    h('img',{src:p.img||'',alt:p.name,loading:'lazy',decoding:'async'}),
     h('div',{cls:'pr'},h('div',{},h('span',{cls:'new'},money(p.price)),p.old>p.price?h('span',{cls:'old'},money(p.old)):null),h('span',{cls:'bag'},'🛍')),
     h('div',{cls:'nm'},p.name))));
   if(!list.length)box.append(h('p',{cls:'hint'},'لا توجد منتجات حالياً'));
@@ -138,11 +145,12 @@ function form(p,st){
   trk('InitiateCheckout');
   const I=(ph,t='text')=>h('input',{placeholder:ph,type:t});
   const f={name:I('الاسم'),last:I('اللقب'),phone:I('رقم الهاتف','tel'),commune:I('البلدية'),addr:I('العنوان الكامل ونقطة دالة'),note:I('ملاحظات (اختياري)')};
-  f.wilaya=h('select',{},WIL.map((w,i)=>h('option',{value:w},(i+1)+' - '+w)));
+  f.wilaya=h('select',{},h('option',{value:''},'اختر الولاية'),WIL.map((w,i)=>h('option',{value:w},(i+1)+' - '+w)));
   f.delivery=h('select',{onchange:()=>f.addr.hidden=f.delivery.value!=='home'},h('option',{value:'home'},'توصيل إلى المنزل'),h('option',{value:'office'},'توصيل إلى مكتب شركة الشحن'));
   const b=h('button',{onclick:async()=>{
-    const ph=f.phone.value.trim();
+    const ph=nph(f.phone.value);
     if(!f.name.value.trim()||!f.last.value.trim()||!f.commune.value.trim())return alert('أكمل الاسم واللقب والبلدية');
+    if(!f.wilaya.value)return alert('اختر الولاية');
     if(!/^0[567][0-9]{8}$/.test(ph))return alert('رقم الهاتف غير صحيح (مثال: 0550123456)');
     if(f.delivery.value==='home'&&!f.addr.value.trim())return alert('اكتب العنوان الكامل');
     b.disabled=true;
@@ -163,7 +171,7 @@ $('#tb').onclick=async()=>{
   const r=$('#tr');r.replaceChildren();
   try{
     const s=await getDoc(doc(db,'track',$('#tn').value.trim().toUpperCase()));
-    if(!s.exists()||s.data().ph!==await sha($('#tp').value.trim()))return r.append('لا يوجد طلب بهذه البيانات');
+    if(!s.exists()||s.data().ph!==await sha(nph($('#tp').value)))return r.append('لا يوجد طلب بهذه البيانات');
     r.append(chip(s.data().status));
   }catch(e){r.append('تعذر التتبع، تحقق من الرقم وحاول مجدداً')}
 };
