@@ -6,10 +6,11 @@
 <title>vloff promo</title>
 <meta name="description" content="vloff promo - تسوق بسهولة والدفع عند الاستلام في كل ولايات الجزائر">
 <meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light">
 <meta property="og:title" content="vloff promo">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e50914'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'%3EV%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg:#fff;--c:#f4f4f5;--t:#111;--m:#6b7280;--r:#e50914}
+:root{color-scheme:light;--bg:#fff;--c:#f4f4f5;--t:#111;--m:#6b7280;--r:#e50914}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Tahoma,Arial,sans-serif}
 header{background:#fff;padding:16px;text-align:center;border-bottom:3px solid var(--r)}
@@ -80,7 +81,7 @@ import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,o
 
 const app=initializeApp({apiKey:"AIzaSyD3H6EZP4N3OQ90hIsoeGq-jnArTfSTUW4",authDomain:"vloff-promo.firebaseapp.com",projectId:"vloff-promo",storageBucket:"vloff-promo.firebasestorage.app",messagingSenderId:"818662235999",appId:"1:818662235999:web:2488e50807ac98c2ee60ea"});
 const db=getFirestore(app),auth=getAuth(app);
-const VER='v7';
+const VER='v8';
 
 /* ضع رقم بكسل فيسبوك هنا لاحقاً */
 const PX='';
@@ -143,7 +144,7 @@ const LK=[['privacy','سياسة الخصوصية'],['terms','الشروط وا�
 const gi=()=>({biz:INFO.biz||'vloff promo',addr:INFO.addr||'',tel:INFO.tel||'',mail:INFO.mail||'',days:INFO.days||'3',rf:INFO.rf||'المشتري',dt:INFO.dt||''});
 function foot(){
   const g=gi();
-  $('#ft').replaceChildren(h('b',{},g.biz),[g.addr,g.tel,g.mail].filter(Boolean).map(t=>h('div',{cls:'hint'},t)),h('div',{cls:'lk'},LK.map(([k,t])=>lk(k,t))),h('div',{cls:'hint'},'© '+g.biz));
+  $('#ft').replaceChildren(h('div',{},h('b',{},g.biz),[g.addr,g.tel,g.mail].filter(Boolean).map(t=>h('div',{cls:'hint'},t)),h('div',{cls:'lk'},LK.map(([k,t])=>lk(k,t))),h('div',{cls:'hint'},'© '+g.biz)));
 }
 function legal(k){
   const g=gi(),B=g.biz;
