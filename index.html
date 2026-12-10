@@ -105,11 +105,11 @@ footer{margin-top:28px;padding:16px 0 28px;border-top:1px solid #e5e7eb;text-ali
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,writeBatch,query,orderBy,limit,where,Timestamp,serverTimestamp}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const app=initializeApp({apiKey:"AIzaSyD3H6EZP4N3OQ90hIsoeGq-jnArTfSTUW4",authDomain:"vloff-promo.firebaseapp.com",projectId:"vloff-promo",storageBucket:"vloff-promo.firebasestorage.app",messagingSenderId:"818662235999",appId:"1:818662235999:web:2488e50807ac98c2ee60ea"});
 const db=getFirestore(app),auth=getAuth(app);
-const VER='v11';
+const VER='v12';
 
 /* ===== إعدادات القياس: ضع المعرّفات هنا فقط =====
    القيمة الفارغة = لا يُحمَّل كود المنصة ولا يُرسَل إليها أي حدث. لا تضع أرقاماً تجريبية. */
@@ -298,7 +298,7 @@ const list=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
 
 function login(a){
   const e=h('input',{type:'email',placeholder:'بريدك الإلكتروني'}),m=h('p',{cls:'hint'});
-  a.append(h('h2',{},'دخول الفريق'),e,h('button',{onclick:async()=>{
+  a.append(h('h2',{},'دخول الفريق'),h('button',{onclick:async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(x){m.textContent='تعذر الدخول بحساب Google. تأكد أنه مفعّل في Firebase وأن النوافذ المنبثقة مسموحة في المتصفح'}}},'الدخول بحساب Google'),h('p',{cls:'hint'},'أو برابط يصل إلى بريدك (محدود بعدد قليل يومياً):'),e,h('button',{onclick:async()=>{
     try{const em=e.value.trim().toLowerCase();await sendSignInLinkToEmail(auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.setItem('em',em);m.textContent='تم إرسال رابط الدخول إلى بريدك. افتحه من نفس هذا الهاتف (تفقد الرسائل غير المرغوبة).'}catch(x){m.textContent='تعذر الإرسال، تحقق من البريد'}
   }},'أرسل رابط الدخول'),m);
 }
