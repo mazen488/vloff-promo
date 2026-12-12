@@ -112,7 +112,7 @@ import{getAuth,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,o
 
 const app=initializeApp({apiKey:"AIzaSyD3H6EZP4N3OQ90hIsoeGq-jnArTfSTUW4",authDomain:"vloff-promo.firebaseapp.com",projectId:"vloff-promo",storageBucket:"vloff-promo.firebasestorage.app",messagingSenderId:"818662235999",appId:"1:818662235999:web:2488e50807ac98c2ee60ea"});
 const db=getFirestore(app),auth=getAuth(app);
-const VER='v19';
+const VER='v21';
 
 /* ===== إعدادات القياس: ضع المعرّفات هنا فقط =====
    القيمة الفارغة = لا يُحمَّل كود المنصة ولا يُرسَل إليها أي حدث. لا تضع أرقاماً تجريبية. */
@@ -249,18 +249,23 @@ function shipFor(w,d){
 async function full(p,c){
   let L=[];
   try{
-    if(c&&p.cim&&p.cim[c]){L=[p.cim[c]];if((p.cx||[]).includes(c)){const q=await getDoc(doc(db,'pimgs',p.id+'_c'+p.colors.indexOf(c)));if(q.exists())L.push(...(q.data().imgs||[]))}}
-    else{const q=await getDoc(doc(db,'pimgs',p.id));L=[p.img,...(q.exists()?q.data().imgs||[]:[])]}
+    let FM=p.img,CMm=p.cim;
+    if(p.lz){const[a1,b1]=await Promise.all([getDoc(doc(db,'pimgs',p.id+'_f')),getDoc(doc(db,'pimgs',p.id+'_cm'))]);FM=(a1.data()||{}).full||p.img;CMm=(b1.data()||{}).m||null}
+    if(c&&CMm&&CMm[c]){L=[CMm[c]];if((p.cx||[]).includes(c)){const q=await getDoc(doc(db,'pimgs',p.id+'_c'+p.colors.indexOf(c)));if(q.exists())L.push(...(q.data().imgs||[]))}}
+    else{const q=await getDoc(doc(db,'pimgs',p.id));L=[FM,...(q.exists()?q.data().imgs||[]:[])]}
   }catch(e){}
   if(!L.length)L=[p.img];
   const o=ov(h('button',{cls:'s',onclick:()=>cl(o)},'إغلاق ✕'),L.filter(Boolean).map(src=>h('img',{src})));
 }
+
 function show(p){
   trk('ViewContent',{content_ids:[p.id],content_type:'product',content_name:p.name,value:p.price,currency:'DZD'},null,'v'+p.id);
   const MN=p.wh?(p.mn||1):1,MX=p.wh?100:10,st={qty:MN,pu:p.price,pcs:1,...(p.wh?{unit:'series'}:{})},sm=h('p',{cls:'hint'}),q=h('input',{type:'number',min:MN,max:MX,value:MN,oninput:()=>{const n=parseInt(q.value);if(!isNaN(n))st.qty=Math.min(MX,Math.max(MN,n));upd()},onchange:()=>{st.qty=Math.min(MX,Math.max(MN,parseInt(q.value)||MN));q.value=st.qty;upd()}});
   function upd(){if(!p.wh)return;if(!st.unit){sm.textContent='اختر سيري أو شوالة';return}const k=st.unit==='sack'?p.ps*p.sk:p.ps;st.pcs=k;st.pu=p.price*k;sm.textContent=st.qty+' × '+(st.unit==='sack'?'شوالة':'سيري')+' = '+(st.qty*k)+' حبة — الإجمالي '+money(st.pu*st.qty)}
   const im=h('img',{src:p.img||'',onclick:()=>full(p,st.color)}),cn=h('span',{cls:'hint'},'');
-  const cw=(p.colors||[]).length?h('div',{cls:'cl'},p.colors.map(n=>{const d=h('span',{cls:'dot',title:n,style:'background:'+(COL[n]||'#ccc'),onclick:()=>{[...cw.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');st.color=n;im.src=(p.cim&&p.cim[n])||p.img||'';cn.textContent=n}});return d})):null;
+  let FULL=p.lz?null:p.img,CM=p.lz?null:p.cim;const pic=()=>{im.src=(st.color&&CM&&CM[st.color])||FULL||p.img||''};
+  if(p.lz)Promise.all([getDoc(doc(db,'pimgs',p.id+'_f')),getDoc(doc(db,'pimgs',p.id+'_cm'))]).then(([a1,b1])=>{FULL=(a1.data()||{}).full||null;CM=(b1.data()||{}).m||null;pic()}).catch(()=>{});
+  const cw=(p.colors||[]).length?h('div',{cls:'cl'},p.colors.map(n=>{const d=h('span',{cls:'dot',title:n,style:'background:'+(COL[n]||'#ccc'),onclick:()=>{[...cw.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');st.color=n;pic();cn.textContent=n}});return d})):null;
   const o=ov(im,h('p',{cls:'hint'},'اضغط على صورة المنتج لرؤية كل صوره'),h('h3',{},p.name),
     h('div',{},h('span',{cls:'new'},money(p.price)+(p.wh?' / حبة':'')),p.old>p.price?h('span',{cls:'old'},money(p.old)):null),
     p.wh?h('p',{cls:'hint'},'المقاسات داخل السيري: '+(p.sizes||[]).join(' · ')):h('p',{},'المقاس'),p.wh?null:chips(p.sizes||[],v=>st.size=v),
@@ -489,7 +494,7 @@ async function panel(a,role,email){
       fresh?h('a',{cls:'call',href:'tel:'+o.phone},'📞 اتصل الآن'):null,
       fresh?h('div',{cls:'ac'},h('button',{cls:'ok',onclick:()=>upd('confirmed')},'✅ تأكيد الطلب'),h('button',{cls:'no',onclick:()=>confirm('إلغاء الطلب؟')&&upd('canceled')},'🚫 إلغاء الطلب'),h('button',{cls:'s',onclick:()=>upd('noanswer')},'📵 لا يرد')):null,
       st==='confirmed'?h('div',{cls:'okb'},'✅ تم تأكيد الطلب'):null,st==='canceled'?h('div',{cls:'nob'},'🚫 الطلب ملغى'):null,
-      (!fresh&&st!=='canceled')?shipBox:null,sel,costBtn,cp,
+      (!fresh&&st!=='canceled'&&st!=='returned')?shipBox:null,sel,costBtn,cp,
       isAdm?h('button',{cls:'s',onclick:async()=>{const keep=['delivered','returned'].includes(st);
         if(!cf2('حذف الطلب '+o.no+'؟',keep?'هل أنت متأكد فعلاً؟ سيختفي من القائمة لكن تبقى أرقامه في الإحصائيات لأنه مسلّم أو مرتجع.':'هل أنت متأكد فعلاً؟ الحذف نهائي ويُزال من الإحصائيات.'))return;
         try{const w=writeBatch(db);if(keep){w.update(doc(db,'orders',o.no),{hid:true});await w.commit();o.hid=true}else{w.delete(doc(db,'orders',o.no));w.delete(doc(db,'fin',o.no));await w.commit();O=O.filter(x=>x!==o)}draw()}catch(e){alert('فشل الحذف')}}},'حذف الطلب'):null);
@@ -501,7 +506,7 @@ async function panel(a,role,email){
     if(!confirm('حذف كل الطلبات نهائياً؟')||!confirm('تأكيد أخير: لا يمكن التراجع'))return;
     try{for(let i=0;i<O.length;i+=400){const w=writeBatch(db);O.slice(i,i+400).forEach(o=>w.delete(doc(db,'orders',o.no)));await w.commit()}O=[];draw();stats()}catch(e){alert('فشل الحذف')}
   }},'حذف كل الطلبات (مسح الإحصائيات القديمة)');
-  a.append(h('p',{cls:'hint'},email+' ('+role+')'),h('button',{cls:'s',onclick:()=>signOut(auth)},'خروج'));
+  a.append(h('p',{cls:'hint'},email+' ('+role+') — النسخة '+VER),h('button',{cls:'s',onclick:()=>signOut(auth)},'خروج'));
   const T={o:h('div'),s:h('div'),p:h('div'),g:h('div')},NV=h('div',{cls:'tabs'});
   const tabs=[['o','الطلبات'],['s','الإحصائيات'],['p','المنتجات'],['g','الإعدادات']].filter(x=>isAdm||x[0]==='o');
   const go=k=>{Object.entries(T).forEach(([x,e])=>e.hidden=x!==k);[...NV.children].forEach((c,i)=>c.classList.toggle('on',tabs[i][0]===k));if(k==='s'&&isAdm&&!DT)ld()};
@@ -555,7 +560,7 @@ async function panel(a,role,email){
   const refreshCat=()=>cat.replaceChildren(...CATS.map(c=>h('option',{value:c},c)));
   const drawP=()=>PL.replaceChildren(...P.map(p=>h('div',{cls:'row'},p.name+' — '+money(p.price)+' — المتبقي: '+remain(p)+' — التكلفة: '+(CB[p.id]>0?money(CB[p.id]):'غير مدخلة')+' ',h('button',{cls:'s',onclick:async()=>{const v=prompt('سعر الشراء الجديد لـ '+p.name+' (لا يغيّر الطلبات المثبّتة سابقاً)');if(v===null)return;const n=+v;if(!(n>0))return alert('رقم غير صحيح');try{await setDoc(doc(db,'costs',p.id),{buy:n,upd:serverTimestamp(),by:email});CB[p.id]=n;drawP()}catch(e){alert('فشل الحفظ')}}},'تعديل التكلفة'),h('button',{cls:'s',onclick:async()=>{
     if(!cf2('حذف '+p.name+'؟'))return;
-    try{const w=writeBatch(db);w.delete(doc(db,'products',p.id));w.delete(doc(db,'costs',p.id));w.delete(doc(db,'pimgs',p.id));(p.cx||[]).forEach(n=>w.delete(doc(db,'pimgs',p.id+'_c'+(p.colors||[]).indexOf(n))));await w.commit();localStorage.removeItem('pc');P=P.filter(x=>x.id!==p.id);drawP()}catch(e){alert('فشل الحذف')}
+    try{const w=writeBatch(db);w.delete(doc(db,'products',p.id));w.delete(doc(db,'costs',p.id));w.delete(doc(db,'pimgs',p.id));w.delete(doc(db,'pimgs',p.id+'_f'));w.delete(doc(db,'pimgs',p.id+'_cm'));(p.cx||[]).forEach(n=>w.delete(doc(db,'pimgs',p.id+'_c'+(p.colors||[]).indexOf(n))));await w.commit();localStorage.removeItem('pc');P=P.filter(x=>x.id!==p.id);drawP()}catch(e){alert('فشل الحذف')}
   }},'حذف'))));
   const save=h('button',{onclick:async()=>{
     if(!N.name.value.trim()||!+N.price.value||!img.files[0])return alert('الاسم والسعر والصورة مطلوبة');
@@ -564,16 +569,18 @@ async function panel(a,role,email){
     try{
       const id=doc(collection(db,'products')).id,w=writeBatch(db),cim={},cx=[],exc={};
       for(const n of SEL){const c=CS[n];if(c.m.files[0])cim[n]=await rs(c.m.files[0],600);if(c.e.files.length){cx.push(n);exc[n]=await Promise.all([...c.e.files].slice(0,3).map(f=>rs(f,800)))}}
-      const prod={name:N.name.value.trim(),sku:N.sku.value.trim(),price:+N.price.value,old:+N.old.value||0,sizes:SZL.filter(x=>SZS.includes(x)),colors:[...SEL],cim,cx,...(WK.value==='w'?{wh:true,ps:+WP.value,sk:+WS.value,mn:+WM.value||1}:{}),cat:cat.value,pack:+N.pack.value||0,stock:+N.stock.value||0,img:await rs(img.files[0])};
-      if(JSON.stringify(prod).length>900000){alert('صور الألوان كبيرة جداً. قلّل عدد الألوان التي لها صورة رئيسية أو اختر صوراً أصغر.');save.disabled=false;return}
+      const thumb=await rs(img.files[0],360),fullImg=await rs(img.files[0],900);
+      const prod={name:N.name.value.trim(),sku:N.sku.value.trim(),price:+N.price.value,old:+N.old.value||0,sizes:SZL.filter(x=>SZS.includes(x)),colors:[...SEL],cx,lz:true,...(WK.value==='w'?{wh:true,ps:+WP.value,sk:+WS.value,mn:+WM.value||1}:{}),cat:cat.value,pack:+N.pack.value||0,stock:+N.stock.value||0,img:thumb};
+      if(JSON.stringify(cim).length>900000){alert('صور الألوان كبيرة جداً. قلّل عدد الألوان التي لها صورة رئيسية.');save.disabled=false;return}
       w.set(doc(db,'products',id),{...prod,ts:serverTimestamp()});
       w.set(doc(db,'costs',id),{buy:+N.buy.value||0});
+      w.set(doc(db,'pimgs',id+'_f'),{full:fullImg});if(Object.keys(cim).length)w.set(doc(db,'pimgs',id+'_cm'),{m:cim});
       if(ex.files.length)w.set(doc(db,'pimgs',id),{imgs:await Promise.all([...ex.files].slice(0,4).map(f=>rs(f,1000)))});
       cx.forEach(n=>w.set(doc(db,'pimgs',id+'_c'+SEL.indexOf(n)),{imgs:exc[n]}));
       await w.commit();localStorage.removeItem('pc');alert('تمت إضافة المنتج');
       Object.values(N).forEach(i=>i.value='');img.value='';ex.value='';szSet([]);WK.value='r';WB.hidden=true;WP.value=WS.value=WM.value='';WV.textContent='';SEL.length=0;CP.replaceChildren();[...cc.children].forEach(d=>d.classList.remove('on'));for(const k in CS)delete CS[k];
       await load();drawP();
-    }catch(e){alert('فشل الحفظ')}
+    }catch(e){alert('فشل الحفظ ('+(e.code||e.message||'خطأ')+')')}
     save.disabled=false;
   }},'حفظ المنتج');
   const ct=h('input',{placeholder:'اسم تصنيف جديد'}),CL=h('div');
